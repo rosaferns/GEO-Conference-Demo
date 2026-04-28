@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RX | GEO — Search Behaviour Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#0b0b12;
+  --panel:#13131e;
+  --panel2:#1b1b2a;
+  --border:rgba(255,255,255,0.07);
+  --accent:#7B61FF;
+  --green:#00C48C;
+  --orange:#E2974A;
+  --text:#eeeef8;
+  --muted:#7777aa;
+  --faint:#3a3a5a;
+  --link:#7aabff;
+  --domain:#5ac46a;
+  --ff-display:'Syne',sans-serif;
+  --ff-body:'DM Sans',sans-serif;
+  --ff-mono:'DM Mono',monospace;
+}
+body.light{
+  --bg:#f4f4f8;
+  --panel:#ffffff;
+  --panel2:#ecedf5;
+  --border:rgba(0,0,0,0.08);
+  --accent:#6245e0;
+  --green:#00966e;
+  --orange:#c47a20;
+  --text:#111118;
+  --muted:#6b6b90;
+  --faint:#c0c0d8;
+  --link:#1a56c4;
+  --domain:#1a7a2e;
+}
+html,body{width:100%;height:100%;background:var(--bg);color:var(--text);font-family:var(--ff-body);overflow:hidden;transition:background .25s,color .25s;}
+.root{display:grid;grid-template-rows:auto auto 1fr auto;height:100vh;min-height:0;}
+
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:.85rem 2rem;border-bottom:1px solid var(--border);flex-shrink:0;}
+.logo{font-family:var(--ff-display);font-weight:800;font-size:1.1rem;letter-spacing:.05em;}
+.logo span{color:var(--accent);}
+.stat-pill{font-size:.72rem;background:var(--panel);border:1px solid var(--border);border-radius:50px;padding:.3rem .75rem;color:var(--muted);display:flex;align-items:center;gap:.4rem;}
+.stat-pill strong{color:var(--text);}
+
+.search-row{padding:.9rem 2rem;border-bottom:1px solid var(--border);display:flex;gap:.75rem;align-items:center;flex-shrink:0;background:var(--panel);}
+.search-input-wrap{flex:1;display:flex;align-items:center;gap:.6rem;background:var(--bg);border:1px solid rgba(123,97,255,.4);border-radius:10px;padding:.5rem 1rem;transition:border-color .2s;}
+.search-input-wrap:focus-within{border-color:var(--accent);}
+#live-input{background:none;border:none;outline:none;color:var(--text);font-family:var(--ff-body);font-size:.9rem;flex:1;min-width:0;}
+#live-input::placeholder{color:var(--muted);}
+.search-btn{font-family:var(--ff-display);font-weight:700;font-size:.82rem;padding:.5rem 1.4rem;border-radius:8px;border:none;background:var(--accent);color:#fff;cursor:pointer;transition:opacity .15s;white-space:nowrap;}
+.search-btn:hover{opacity:.85;}
+.search-btn:disabled{opacity:.4;cursor:not-allowed;}
+.preset-btns{display:flex;gap:.4rem;flex-wrap:wrap;}
+.preset{font-size:.72rem;padding:.3rem .7rem;border-radius:50px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;font-family:var(--ff-body);transition:all .15s;white-space:nowrap;}
+.preset:hover{border-color:var(--accent);color:var(--text);}
+
+.arena{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border);overflow:hidden;min-height:0;}
+.pane{background:var(--bg);display:grid;grid-template-rows:auto auto 1fr auto;overflow:hidden;min-height:0;}
+.pane-head{padding:1rem 1.75rem .75rem;border-bottom:1px solid var(--border);}
+.pane-era{font-size:.65rem;font-weight:500;letter-spacing:.14em;text-transform:uppercase;margin-bottom:.3rem;}
+.era-old{color:var(--orange);}
+.era-new{color:var(--green);}
+.pane-title{font-family:var(--ff-display);font-size:1rem;font-weight:700;}
+
+.simulated-bar{display:none;align-items:flex-start;gap:8px;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:.45rem .8rem;margin:.75rem 1.5rem .4rem;}
+.sim-icon{width:13px;height:13px;border-radius:50%;border:1.5px solid var(--muted);flex-shrink:0;margin-top:2px;}
+.sim-icon.ai{border-color:var(--accent);}
+.sim-text{font-size:.8rem;color:var(--muted);font-family:var(--ff-mono);line-height:1.5;}
+.sim-text.live{color:var(--text);}
+
+.results{overflow-y:auto;padding:.4rem 1.5rem 1rem;min-height:0;}
+.results::-webkit-scrollbar{width:3px;}
+.results::-webkit-scrollbar-thumb{background:var(--faint);border-radius:3px;}
+
+.serp-item{padding:.6rem 0;border-bottom:1px solid var(--border);animation:fadeUp .3s ease both;}
+.serp-item:last-child{border-bottom:none;}
+.serp-url{font-size:.68rem;color:var(--muted);margin-bottom:.15rem;}
+.serp-url .dom{color:var(--domain);}
+.serp-link{font-size:.88rem;color:var(--link);margin-bottom:.2rem;line-height:1.3;}
+.serp-snip{font-size:.77rem;color:var(--muted);line-height:1.5;}
+.serp-item.faded .serp-link,.serp-item.faded .serp-snip{opacity:.28;}
+.serp-item.faded .serp-url{opacity:.15;}
+
+.ai-card{background:rgba(123,97,255,.05);border:1px solid rgba(123,97,255,.2);border-radius:12px;padding:.9rem 1rem;margin-bottom:.65rem;animation:fadeUp .4s ease both;}
+.ai-label{font-size:.63rem;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:.45rem;display:flex;align-items:center;gap:5px;}
+.ai-label::before{content:'';display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--accent);}
+.ai-body{font-size:.83rem;line-height:1.7;color:var(--text);}
+.ai-body strong{color:var(--green);font-weight:500;}
+.ai-sources{display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.55rem;}
+.chip{font-size:.67rem;background:var(--panel2);border:1px solid var(--border);border-radius:5px;padding:.15rem .5rem;color:var(--muted);}
+.chip.cited{border-color:rgba(0,212,160,.35);color:var(--green);}
+.followups{margin-top:.55rem;display:flex;flex-direction:column;gap:.3rem;}
+.fq{font-size:.77rem;color:var(--link);padding:.35rem .65rem;background:var(--panel);border:1px solid rgba(123,97,255,.25);border-radius:6px;display:flex;align-items:center;gap:.4rem;cursor:pointer;transition:all .18s;user-select:none;}
+.fq:hover{background:rgba(123,97,255,.12);border-color:rgba(123,97,255,.5);color:var(--accent);}
+.fq::before{content:'↩';font-size:.65rem;color:var(--accent);flex-shrink:0;}
+.fq-label{font-size:.6rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:.6rem 0 .25rem;padding-left:.1rem;}
+
+/* Conversation thread on AI side */
+.thread{display:flex;flex-direction:column;gap:.55rem;}
+.thread-msg{animation:fadeUp .3s ease both;}
+.thread-bubble-user{background:rgba(123,97,255,.15);border:1px solid rgba(123,97,255,.3);border-radius:10px 10px 4px 10px;padding:.5rem .75rem;font-size:.8rem;color:var(--text);align-self:flex-end;max-width:85%;margin-left:auto;}
+.thread-bubble-ai{background:rgba(123,97,255,.05);border:1px solid rgba(123,97,255,.2);border-radius:10px 10px 10px 4px;padding:.75rem .9rem;}
+.thread-divider{height:1px;background:var(--border);margin:.2rem 0;}
+
+/* SEO dead-end callout */
+.serp-dead-end{margin-top:.75rem;padding:.5rem .75rem;background:rgba(226,151,74,.06);border:1px solid rgba(226,151,74,.2);border-radius:6px;font-size:.75rem;color:var(--orange);line-height:1.5;}
+.serp-dead-end::before{content:'⊘ ';opacity:.7;}
+
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:.65rem;color:var(--faint);text-align:center;padding:2rem;}
+.empty-label{font-size:.8rem;line-height:1.5;}
+
+.loading-dots{display:flex;gap:5px;align-items:center;padding:1.5rem 1.75rem;}
+.dot-b{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:bounce .9s ease-in-out infinite;}
+.dot-b:nth-child(2){animation-delay:.15s;}
+.dot-b:nth-child(3){animation-delay:.3s;}
+@keyframes bounce{0%,80%,100%{transform:translateY(0);}40%{transform:translateY(-6px);}}
+
+.pane-outcome{border-top:1px solid var(--border);background:var(--panel2);display:none;}
+.pane-outcome.visible{display:block;animation:fadeUp .4s ease both;}
+.outcome-inner{padding:.55rem 1.5rem;}
+.outcome-label{font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:.2rem;}
+.outcome-text{font-size:.79rem;line-height:1.4;color:var(--text);}
+
+.diff-bar{border-top:2px solid rgba(123,97,255,.3);background:var(--panel2);padding:.5rem 2rem;display:none;align-items:center;gap:.75rem;}
+.diff-bar.visible{display:flex;animation:fadeUp .4s ease both;}
+.diff-tag{font-size:.63rem;font-weight:500;letter-spacing:.1em;text-transform:uppercase;background:rgba(123,97,255,.15);color:var(--accent);border:1px solid rgba(123,97,255,.3);border-radius:50px;padding:.2rem .65rem;white-space:nowrap;flex-shrink:0;}
+.diff-text{font-size:.8rem;color:var(--text);line-height:1.4;}
+.diff-text strong{color:var(--green);}
+
+/* Theme toggle */
+.theme-toggle{display:flex;align-items:center;gap:.5rem;background:var(--accent);border:none;border-radius:50px;padding:.35rem .9rem .35rem .7rem;cursor:pointer;font-size:.75rem;font-weight:600;color:#fff;font-family:var(--ff-display);letter-spacing:.03em;transition:opacity .2s;white-space:nowrap;flex-shrink:0;}
+.theme-toggle:hover{opacity:.85;}
+.toggle-icon{font-size:14px;line-height:1;}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+</style>
+</head>
+<body>
+<div class="root">
+
+  <div class="topbar">
+    <div class="logo">RX <span>|</span> GEO <span style="font-weight:300;font-size:.82rem;color:var(--muted);font-family:var(--ff-body);margin-left:.3rem;">Search behaviour shift</span></div>
+    <div style="display:flex;gap:.5rem;align-items:center;">
+      <div class="stat-pill"><strong>58.5%</strong> of Google searches → zero clicks</div>
+      <div class="stat-pill"><strong>37%</strong> now start with AI</div>
+      <button class="theme-toggle" id="theme-toggle" onclick="toggleTheme()">
+        <span class="toggle-icon" id="toggle-icon">☀</span>
+        <span id="toggle-label">Light mode</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="search-row">
+    <div class="search-input-wrap">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" style="flex-shrink:0;opacity:.5;"><circle cx="6" cy="6" r="4.5" stroke="#eeeef8" stroke-width="1.5"/><path d="M10 10l2.5 2.5" stroke="#eeeef8" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <input id="live-input" type="text" placeholder="Type any search a consumer might ask — e.g. 'best sim-only plan' or 'which broadband is fastest'…" maxlength="200" autocomplete="off" />
+    </div>
+    <button class="search-btn" id="go-btn" onclick="runSearch()">Compare &rarr;</button>
+    <div class="preset-btns">
+      <button class="preset" onclick="setPreset(this)">Best broadband deal</button>
+      <button class="preset" onclick="setPreset(this)">Best phone for photography</button>
+      <button class="preset" onclick="setPreset(this)">Best business bank account</button>
+      <button class="preset" onclick="setPreset(this)">Cheapest sim-only plan</button>
+    </div>
+  </div>
+
+  <div class="arena">
+    <div class="pane">
+      <div class="pane-head">
+        <div class="pane-era era-old">Then — traditional search</div>
+        <div class="pane-title">Google keyword search</div>
+      </div>
+      <div class="simulated-bar" id="old-bar">
+        <div class="sim-icon"></div>
+        <div class="sim-text" id="old-sim-text"></div>
+      </div>
+      <div class="results" id="old-results">
+        <div class="empty-state">
+          <div class="empty-label">Enter a search query above to see how traditional SEO works</div>
+        </div>
+      </div>
+      <div class="pane-outcome" id="old-outcome-box">
+        <div class="outcome-inner">
+          <div class="outcome-label">Traditional outcome</div>
+          <div class="outcome-text" id="old-outcome"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pane">
+      <div class="pane-head">
+        <div class="pane-era era-new">Now — AI-mediated discovery</div>
+        <div class="pane-title">AI assistant answer</div>
+      </div>
+      <div class="simulated-bar" id="new-bar" style="border-color:rgba(123,97,255,.35);">
+        <div class="sim-icon ai"></div>
+        <div class="sim-text live" id="new-sim-text"></div>
+      </div>
+      <div class="results" id="new-results">
+        <div class="empty-state">
+          <div class="empty-label">The AI-generated answer will appear here</div>
+        </div>
+      </div>
+      <div class="pane-outcome" id="new-outcome-box">
+        <div class="outcome-inner">
+          <div class="outcome-label">AI outcome</div>
+          <div class="outcome-text" id="new-outcome"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="diff-bar" id="diff-bar">
+    <div class="diff-tag">Key difference</div>
+    <div class="diff-text" id="diff-text"></div>
+  </div>
+
+</div>
+
+<script>
+const TODAY = new Date().toLocaleDateString('en-GB', {day:'numeric', month:'long', year:'numeric'});
+const SYSTEM = `You are a demo engine for a conference presentation about Generative Engine Optimisation (GEO) vs traditional SEO. Today's date is ${TODAY} — this is April 2026.
+
+CRITICAL YEAR REQUIREMENT: You MUST write as if it is April 2026. This is non-negotiable.
+- NEVER write "2024" anywhere in your output — not in titles, snippets, or answers
+- Page titles must say "2026" where a year is shown (e.g. "Best Broadband Deals 2026")
+- Reference the latest products available in early 2026: iPhone 16 series, Samsung Galaxy S25 series, Google Pixel 9 series
+- UK telecoms: reference current providers — EE, Vodafone, O2, Three, Sky, BT, Virgin Media
+- Broadband: full fibre is now widely available; prices have shifted; reference realistic 2026 pricing (e.g. £25–£45/month for fibre)
+- Use present tense throughout: "currently", "right now", "as of 2026" — never "in 2024" or "last year"
+- SERP snippets should feel like they were written in early 2026, not archived pages from 2024
+
+Given a consumer search query, return ONLY valid JSON with no markdown fences or extra text.
+
+Return this exact structure:
+{
+  "oldQuery": "short 2-5 word keyword version of the query (how people used to type into Google)",
+  "newQuery": "full natural-language conversational version as someone would ask an AI assistant",
+  "serpResults": [
+    {"url": "domain.com › section", "title": "Page Title | Site Name 2026", "snippet": "A realistic 12-18 word snippet written in present tense for 2026.", "faded": false},
+    {"url": "domain2.com › section", "title": "Second result title 2026", "snippet": "Second snippet.", "faded": false},
+    {"url": "domain3.com › section", "title": "Third result title", "snippet": "Third snippet.", "faded": false},
+    {"url": "domain4.com", "title": "Fourth result", "snippet": "Fourth snippet.", "faded": true},
+    {"url": "domain5.com", "title": "Fifth result", "snippet": "Fifth snippet.", "faded": true}
+  ],
+  "aiAnswer": "A direct 2-3 sentence answer naming specific brands with <strong>brand names</strong> in strong tags. Current, specific, and helpful — written for April 2026. Use prices, plan names, or product specs where relevant.",
+  "aiSources": ["Brand1", "Brand2", "Brand3", "Brand4"],
+  "citedSources": ["Brand1", "Brand3"],
+  "followups": ["Natural follow-up question the user might ask?", "Second relevant follow-up?"],
+  "oldOutcome": "One sentence: what happens to the user in traditional search — multiple clicks, comparison fatigue, brand discovery is arbitrary.",
+  "newOutcome": "One sentence: what happens in AI search — direct recommendation, named brands, decision made fast.",
+  "keyDifference": "One punchy insight sentence about what this means for brands and GEO visibility. Use **double asterisks** around any key phrase you want emphasised."
+}
+
+Make SERP results realistic with plausible UK-relevant domains (comparison sites, review sites, brand sites). The faded results represent the ~60% of links nobody clicks. Return ONLY the JSON object.`;
+
+async function callClaude(q) {
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 1500,
+      system: SYSTEM,
+      tools: [{"type": "web_search_20250305", "name": "web_search"}],
+      messages: [{role:"user", content: `Search for current UK information about: ${q}\n\nThen return the JSON response as instructed.`}]
+    })
+  });
+  const data = await res.json();
+  const raw = data.content.map(b => b.type === 'text' ? b.text : '').filter(Boolean).join("");
+  return JSON.parse(raw.replace(/```json|```/g,"").trim());
+}
+
+function setPreset(btn) {
+  document.getElementById('live-input').value = btn.textContent.trim();
+  document.getElementById('live-input').focus();
+}
+
+function showLoading() {
+  const dots = `<div class="loading-dots"><div class="dot-b"></div><div class="dot-b"></div><div class="dot-b"></div></div>`;
+  document.getElementById('old-results').innerHTML = dots;
+  document.getElementById('new-results').innerHTML = dots;
+  document.getElementById('old-bar').style.display = 'none';
+  document.getElementById('new-bar').style.display = 'none';
+  document.getElementById('old-outcome-box').classList.remove('visible');
+  document.getElementById('new-outcome-box').classList.remove('visible');
+  document.getElementById('diff-bar').classList.remove('visible');
+  document.getElementById('new-sim-text').textContent = '';
+}
+
+function renderOld(d) {
+  const el = document.getElementById('old-results');
+  el.innerHTML = '';
+  d.serpResults.forEach((r,i) => {
+    const div = document.createElement('div');
+    div.className = 'serp-item' + (r.faded?' faded':'');
+    div.style.animationDelay = (i*55)+'ms';
+    const parts = r.url.split('›');
+    div.innerHTML = `<div class="serp-url"><span class="dom">${parts[0].trim()}</span>${parts[1]?' › '+parts.slice(1).join('›'):''}</div><div class="serp-link">${r.title}</div><div class="serp-snip">${r.snippet}</div>`;
+    el.appendChild(div);
+  });
+  const deadEnd = document.createElement('div');
+  deadEnd.className = 'serp-dead-end';
+  deadEnd.textContent = 'To refine this search, the user must start again with a new keyword query.';
+  el.appendChild(deadEnd);
+}
+
+function buildAnswerBlock(d, isFirst) {
+  const chips = d.aiSources.map(s=>`<span class="chip${d.citedSources.includes(s)?' cited':''}">${s}</span>`).join('');
+  const fqsHtml = d.followups.map(f=>`<button class="fq" onclick="handleFollowup(this)" data-q="${f.replace(/"/g,'&quot;')}">${f}</button>`).join('');
+  return `
+    <div class="thread-bubble-ai">
+      <div class="ai-label">AI answer</div>
+      <div class="ai-body">${d.aiAnswer}</div>
+      <div class="ai-sources" style="margin-top:.5rem;">${chips}</div>
+      <div class="fq-label">Suggested follow-ups</div>
+      <div class="followups">${fqsHtml}</div>
+    </div>`;
+}
+
+function renderNew(d) {
+  const el = document.getElementById('new-results');
+  el.innerHTML = '';
+  const thread = document.createElement('div');
+  thread.className = 'thread';
+  thread.id = 'ai-thread';
+  thread.innerHTML = buildAnswerBlock(d, true);
+  el.appendChild(thread);
+}
+
+async function handleFollowup(btn) {
+  const q = btn.dataset.q;
+  const thread = document.getElementById('ai-thread');
+  const el = document.getElementById('new-results');
+
+  // Disable all follow-up buttons while loading
+  document.querySelectorAll('.fq').forEach(b => b.style.pointerEvents = 'none');
+
+  // Add user bubble
+  const userMsg = document.createElement('div');
+  userMsg.className = 'thread-msg';
+  userMsg.innerHTML = `<div class="thread-bubble-user">${q}</div>`;
+  thread.appendChild(userMsg);
+
+  // Add loading dots
+  const loadingMsg = document.createElement('div');
+  loadingMsg.className = 'thread-msg';
+  loadingMsg.innerHTML = `<div class="thread-bubble-ai"><div class="loading-dots" style="padding:.2rem 0;"><div class="dot-b"></div><div class="dot-b"></div><div class="dot-b"></div></div></div>`;
+  thread.appendChild(loadingMsg);
+  el.scrollTop = el.scrollHeight;
+
+  // Update input field to show follow-up
+  document.getElementById('live-input').value = q;
+  document.getElementById('new-sim-text').textContent = q;
+
+  try {
+    const d = await callClaude(q);
+    thread.removeChild(loadingMsg);
+    const aiMsg = document.createElement('div');
+    aiMsg.className = 'thread-msg';
+    aiMsg.innerHTML = buildAnswerBlock(d, false);
+    thread.appendChild(aiMsg);
+    el.scrollTop = el.scrollHeight;
+    renderOutcome(d);
+  } catch(e) {
+    loadingMsg.innerHTML = `<div class="thread-bubble-ai" style="color:var(--muted);font-size:.8rem;">Something went wrong. Try again.</div>`;
+    document.querySelectorAll('.fq').forEach(b => b.style.pointerEvents = 'auto');
+  }
+}
+
+function renderOutcome(d) {
+  document.getElementById('old-outcome').textContent = d.oldOutcome;
+  document.getElementById('new-outcome').textContent = d.newOutcome;
+  document.getElementById('diff-text').innerHTML = d.keyDifference.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
+  document.getElementById('old-outcome-box').classList.add('visible');
+  document.getElementById('new-outcome-box').classList.add('visible');
+  document.getElementById('diff-bar').classList.add('visible');
+}
+
+async function runSearch() {
+  const q = document.getElementById('live-input').value.trim();
+  if (!q) return;
+  const btn = document.getElementById('go-btn');
+  btn.disabled = true;
+  btn.textContent = 'Loading…';
+  showLoading();
+  try {
+    const d = await callClaude(q);
+    document.getElementById('old-sim-text').textContent = d.oldQuery;
+    document.getElementById('new-sim-text').textContent = d.newQuery;
+    document.getElementById('old-bar').style.display = 'flex';
+    document.getElementById('new-bar').style.display = 'flex';
+    renderOld(d);
+    renderNew(d);
+    renderOutcome(d);
+  } catch(e) {
+    document.getElementById('old-results').innerHTML = `<div style="padding:1.5rem;font-size:.82rem;color:var(--muted);">Something went wrong. Please try again.</div>`;
+    document.getElementById('new-results').innerHTML = '';
+  }
+  btn.disabled = false;
+  btn.innerHTML = 'Compare &rarr;';
+}
+
+function toggleTheme() {
+  const isLight = document.body.classList.toggle('light');
+  document.getElementById('toggle-icon').textContent = isLight ? '☾' : '☀';
+  document.getElementById('toggle-label').textContent = isLight ? 'Dark mode' : 'Light mode';
+}
+
+document.getElementById('live-input').addEventListener('keydown', e => {
+  if(e.key==='Enter') runSearch();
+});
+</script>
+</body>
+</html>
